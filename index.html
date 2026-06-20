@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ultimate Ludo & Snakes-Ladders Deluxe</title>
+<style>
+:root {
+--bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+--primary: #0ea5e9;
+--primary-glow: #38bdf8;
+--glass-bg: rgba(255, 255, 255, 0.05);
+--glass-border: rgba(255, 255, 255, 0.1);
+--text-main: #f8fafc;
+--text-muted: #94a3b8;
+--red: #ef4444; --green: #22c55e; --yellow: #eab308; --blue: #3b82f6; --purple: #a855f7; --orange: #f97316;
+}
+ * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; }
+   body { background: var(--bg-gradient); color: var(--text-main); width: 100vw; height: 100vh; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+/* Effects & Particles Container */
+#particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+/* Screen Management */
+.screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 20px; transition: opacity 0.5s ease; opacity: 0; z-index: 10;}
+.screen.active { display: flex; opacity: 1; z-index: 20; }
+/* Glassmorphism UI */
+.glass-panel { background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--glass-border); border-radius: 24px; padding: 40px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; max-width: 90vw; max-height: 90vh; overflow-y: auto; }
+.glass-panel::-webkit-scrollbar { width: 8px; }
+.glass-panel::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 4px; }
+h1 { font-size: 3rem; text-align: center; margin-bottom: 10px; color: #fff; text-shadow: 0 0 15px var(--primary-glow), 0 0 30px var(--primary); animation: pulse 2s infinite; }
+h2 { font-size: 2rem; margin-bottom: 20px; text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+.credits { font-size: 1rem; color: var(--text-muted); margin-bottom: 30px; text-align: center; }
+/* Buttons */
+.btn { background: linear-gradient(45deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); border: 1px solid var(--glass-border); padding: 15px 30px; color: #fff; font-size: 1.2rem; border-radius: 12px; cursor: pointer; margin: 10px; width: 250px; text-align: center; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; position: relative; overflow: hidden; }
+.btn:hover { background: var(--primary); box-shadow: 0 0 20px var(--primary-glow); border-color: var(--primary-glow); transform: translateY(-3px) scale(1.02); }
+.btn:active { transform: translateY(1px) scale(0.98); }
+/* Splash Screen */
+#splash-screen { background: #000; z-index: 999; }
+.logo-container { display: flex; flex-direction: column; align-items: center; }
+.harshal-logo { font-size: 5rem; font-weight: 900; background: linear-gradient(to right, #0ea5e9, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: logoIntro 2s ease-out forwards; }
+.progress-bar { width: 300px; height: 6px; background: #333; border-radius: 3px; margin-top: 30px; overflow: hidden; position: relative; }
+.progress-fill { position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: var(--primary-glow); box-shadow: 0 0 10px var(--primary-glow); transition: width 0.1s linear; }
+/* Setup & Settings Menus */
+.form-group { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 10px 0; gap: 20px; }
+.form-group label { font-size: 1.1rem; }
+select, input[type="range"] { padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.3); color: white; border: 1px solid var(--glass-border); outline: none; font-size: 1rem; cursor: pointer; }
+select option { background: #1e1b4b; }
+.player-setup { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.player-row { display: flex; gap: 10px; align-items: center; }
+.color-badge { width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+/* Game Area */
+#game-screen { flex-direction: column; padding: 0; justify-content: space-between; }
+#ui-top { width: 100%; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); z-index: 5; }
+.turn-indicator { font-size: 1.5rem; font-weight: bold; padding: 10px 20px; border-radius: 20px; background: var(--glass-bg); backdrop-filter: blur(5px); border: 1px solid var(--glass-border); transition: all 0.3s ease; }
+#board-container { position: relative; flex: 1; display: flex; justify-content: center; align-items: center; width: 100%; padding: 10px; }
+canvas { max-width: 100%; max-height: 100%; border-radius: 12px; box-shadow: 0 10px 50px rgba(0,0,0,0.8); object-fit: contain; background: #fff; cursor: pointer; }
+#ui-bottom { width: 100%; padding: 20px; display: flex; justify-content: center; align-items: center; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); z-index: 5; gap: 20px; }
+/* Dice */
+#dice-area { width: 100px; height: 100px; perspective: 1000px; cursor: pointer; position: relative; }
+.dice-cube { width: 100%; height: 100%; position: absolute; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.dice-face { position: absolute; width: 100px; height: 100px; background: rgba(255,255,255,0.9); border: 2px solid #ccc; border-radius: 15px; box-shadow: inset 0 0 15px rgba(0,0,0,0.2); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 10px; }
+.dot { background: #333; border-radius: 50%; width: 20px; height: 20px; margin: auto; box-shadow: inset 0 3px 5px rgba(0,0,0,0.5); }
+.dice-face.front  { transform: translateZ(50px); }
+.dice-face.back   { transform: rotateY(180deg) translateZ(50px); }
+.dice-face.right  { transform: rotateY(90deg) translateZ(50px); }
+.dice-face.left   { transform: rotateY(-90deg) translateZ(50px); }
+.dice-face.top    { transform: rotateX(90deg) translateZ(50px); }
+.dice-face.bottom { transform: rotateX(-90deg) translateZ(50px); }
+.rolling { animation: roll-dice 0.6s linear infinite; }
+/* Notifications */
+#notification { position: absolute; top: 20%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); padding: 15px 30px; border-radius: 30px; border: 1px solid var(--primary); color: white; font-size: 1.5rem; font-weight: bold; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 100; text-align: center; box-shadow: 0 0 20px var(--primary-glow); }
+/* Stats & Achievements */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; margin-top: 20px; }
+.stat-box { background: rgba(0,0,0,0.4); padding: 20px; border-radius: 12px; text-align: center; border: 1px solid var(--glass-border); }
+.stat-box h3 { font-size: 1rem; color: var(--text-muted); }
+.stat-box p { font-size: 2rem; font-weight: bold; color: var(--primary-glow); }
+.achievement { display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(0,0,0,0.4); border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--glass-border); opacity: 0.5; filter: grayscale(100%); transition: all 0.3s; }
+.achievement.unlocked { opacity: 1; filter: grayscale(0%); border-color: var(--yellow); box-shadow: 0 0 15px rgba(234, 179, 8, 0.3); }
+.ach-icon { font-size: 2rem; }
+/* Modals */
+.modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.8); z-index: 150; display: none; justify-content: center; align-items: center; }
+.modal-overlay.active { display: flex; }
+/* Animations */
+@keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+@keyframes logoIntro { 0% { opacity: 0; transform: scale(0.5) translateY(50px); letter-spacing: -10px; } 50% { opacity: 1; transform: scale(1.1) translateY(0); letter-spacing: 5px; } 100% { opacity: 1; transform: scale(1) translateY(0); letter-spacing: 2px; } }
+@keyframes roll-dice { 0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); } 100% { transform: rotateX(360deg) rotateY(720deg) rotateZ(360deg); } }
+/* Responsive */
+@media (max-width: 768px) {
+h1 { font-size: 2rem; }
+.btn { width: 200px; font-size: 1rem; padding: 10px 20px; }
+#ui-top { padding: 10px; flex-direction: column; gap: 10px; }
+.turn-indicator { font-size: 1.2rem; }
+#dice-area { width: 60px; height: 60px; }
+.dice-face { width: 60px; height: 60px; padding: 5px; }
+.dot { width: 12px; height: 12px; }
+.dice-face.front  { transform: translateZ(30px); }
+.dice-face.back   { transform: rotateY(180deg) translateZ(30px); }
+.dice-face.right  { transform: rotateY(90deg) translateZ(30px); }
+.dice-face.left   { transform: rotateY(-90deg) translateZ(30px); }
+.dice-face.top    { transform: rotateX(90deg) translateZ(30px); }
+.dice-face.bottom { transform: rotateX(-90deg) translateZ(30px); }
+}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div id="splash-screen" class="screen active">
+<div class="logo-container">
+<div class="harshal-logo">HARSHAL</div>
+<div class="credits">Presents</div>
+<h1 style="font-size: 2rem;">Ultimate Ludo & Snakes-Ladders Deluxe</h1>
+<div class="progress-bar"><div class="progress-fill" id="loading-bar"></div></div>
+</div>
+</div>
+<div id="menu-screen" class="screen">
+<div class="glass-panel">
+<h1>Deluxe Games</h1>
+<div class="credits">Copyright © Harshal | Designed and Developed for Harshal</div>
+<button class="btn" onclick="openSetup('ludo')">Play Ludo</button>
+<button class="btn" onclick="openSetup('snakes')">Play Snakes & Ladders</button>
+<button class="btn" onclick="showScreen('stats-screen'); renderStats();">Statistics</button>
+<button class="btn" onclick="showScreen('achievements-screen'); renderAchievements();">Achievements</button>
+<button class="btn" onclick="showScreen('settings-screen')">Settings</button>
+</div>
+</div>
+<div id="setup-screen" class="screen">
+<div class="glass-panel">
+<h2 id="setup-title">Game Setup</h2>
+<div class="form-group">
+<label>Total Players:</label>
+<select id="player-count" onchange="generatePlayerRows()">
+<option value="1">1 Player (vs AI)</option>
+<option value="2" selected>2 Players</option>
+<option value="3">3 Players</option>
+<option value="4">4 Players</option>
+<option value="5" id="opt-5">5 Players</option>
+<option value="6" id="opt-6">6 Players</option>
+</select>
+</div>
+<div class="form-group">
+<label>AI Difficulty:</label>
+<select id="ai-difficulty">
+<option value="easy">Easy</option>
+<option value="medium" selected>Medium</option>
+<option value="hard">Hard</option>
+<option value="pro">Pro</option>
+<option value="expert">Expert</option>
+</select>
+</div>
+<div id="player-setup-container" class="player-setup"></div>
+<div style="margin-top: 30px; display: flex; gap: 10px;">
+<button class="btn" style="width: 150px; background: #ef4444;" onclick="showScreen('menu-screen')">Back</button>
+<button class="btn" style="width: 150px; background: #22c55e;" onclick="startGame()">Start Game</button>
+</div>
+</div>
+</div>
+<div id="game-screen" class="screen">
+<div id="ui-top">
+<button class="btn" style="width: auto; padding: 5px 15px; font-size: 1rem; margin:0;" onclick="quitGame()">Quit</button>
+<div class="turn-indicator" id="turn-indicator">Player 1's Turn</div>
+<div style="font-size: 1.2rem; font-weight: bold;" id="game-mode-label">Ludo Mode</div>
+</div>
+<div id="board-container">
+<canvas id="game-board" width="800" height="800"></canvas>
+</div>
+<div id="ui-bottom">
+<div id="dice-area" onclick="handleDiceClick()">
+<div class="dice-cube" id="dice-cube">
+</div>
+</div>
+</div>
+</div>
+<div id="notification"></div>
+<div id="victory-modal" class="modal-overlay">
+<div class="glass-panel" style="text-align: center;">
+<h1 style="color: var(--yellow);" id="victory-title">Victory!</h1>
+<p id="victory-text" style="font-size: 1.5rem; margin-bottom: 30px;">Player 1 Wins</p>
+<button class="btn" onclick="closeVictory()">Main Menu</button>
+</div>
+</div>
+<div id="stats-screen" class="screen">
+<div class="glass-panel" style="width: 800px;">
+<h2>Statistics Dashboard</h2>
+<div class="grid-2">
+<div class="stat-box"><h3>Games Played</h3><p id="stat-played">0</p></div>
+<div class="stat-box"><h3>Wins</h3><p id="stat-wins">0</p></div>
+<div class="stat-box"><h3>Win Rate</h3><p id="stat-rate">0%</p></div>
+<div class="stat-box"><h3>Captures</h3><p id="stat-captures">0</p></div>
+<div class="stat-box"><h3>Ladders Climbed</h3><p id="stat-ladders">0</p></div>
+<div class="stat-box"><h3>Snakes Hit</h3><p id="stat-snakes">0</p></div>
+</div>
+<button class="btn" style="margin-top: 30px;" onclick="showScreen('menu-screen')">Back</button>
+</div>
+</div>
+<div id="achievements-screen" class="screen">
+<div class="glass-panel" style="width: 800px;">
+<h2>Achievements</h2>
+<div id="achievements-list" style="width: 100%; max-height: 50vh; overflow-y: auto;"></div>
+<button class="btn" style="margin-top: 30px;" onclick="showScreen('menu-screen')">Back</button>
+</div>
+</div>
+<div id="settings-screen" class="screen">
+<div class="glass-panel">
+<h2>Settings</h2>
+<div class="form-group"><label>Master Volume:</label><input type="range" id="vol-master" min="0" max="100" value="50"></div>
+<div class="form-group"><label>SFX Volume:</label><input type="range" id="vol-sfx" min="0" max="100" value="70"></div>
+<div class="form-group"><label>Particles / VFX:</label><select id="set-vfx"><option value="on">On</option><option value="off">Off</option></select></div>
+<div class="form-group"><label>Game Speed:</label><select id="set-speed"><option value="1">Normal</option><option value="2">Fast</option><option value="3">Instant</option></select></div>
+<button class="btn" style="margin-top: 30px;" onclick="saveSettings()">Save & Back</button>
+</div>
+</div>
+<script>
+/* =========================================
+CORE CONFIG & UTILS
+========================================= */
+const COLORS = [
+{ name: 'Red', hex: '#ef4444', token: '#dc2626' },
+{ name: 'Green', hex: '#22c55e', token: '#16a34a' },
+{ name: 'Yellow', hex: '#eab308', token: '#ca8a04' },
+{ name: 'Blue', hex: '#3b82f6', token: '#2563eb' },
+{ name: 'Purple', hex: '#a855f7', token: '#9333ea' },
+{ name: 'Orange', hex: '#f97316', token: '#ea580c' }
+];
+let gameState = {
+active: false,
+mode: 'ludo', // 'ludo' or 'snakes'
+players: [],
+currentPlayerIdx: 0,
+diceValue: 1,
+turnState: 'WAITING_ROLL', // WAITING_ROLL, ROLLING, WAITING_MOVE, MOVING
+boardMap: [],
+snakes: {},
+ladders: {},
+animating: false,
+aiLevel: 'medium'
+};
+let stats = JSON.parse(localStorage.getItem('harshal_stats')) || {
+played: 0, wins: 0, captures: 0, ladders: 0, snakes: 0, rolls: 0
+};
+let achievements = JSON.parse(localStorage.getItem('harshal_achievements')) || {
+first_win: false, ludo_champ: false, lucky_roller: false, snake_survivor: false
+};
+let settings = JSON.parse(localStorage.getItem('harshal_settings')) || {
+master: 50, sfx: 70, vfx: 'on', speed: 1
+};
+/* =========================================
+AUDIO SYSTEM (Web Audio API Synthesizer)
+========================================= */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, duration, vol=1) {
+if(settings.master == 0 || settings.sfx == 0) return;
+if(audioCtx.state === 'suspended') audioCtx.resume();
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+const volume = (settings.master / 100) * (settings.sfx / 100) * vol;
+gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+osc.connect(gain); gain.connect(audioCtx.destination);
+osc.start(); osc.stop(audioCtx.currentTime + duration);
+}
+const sfx = {
+click: () => playTone(600, 'sine', 0.1, 0.5),
+roll: () => { playTone(400, 'square', 0.05, 0.3); setTimeout(()=>playTone(500, 'square', 0.05, 0.3), 50); },
+move: () => playTone(800, 'sine', 0.05, 0.2),
+capture: () => { playTone(200, 'sawtooth', 0.3, 1); playTone(150, 'sawtooth', 0.5, 1); },
+ladder: () => { for(let i=0;i<5;i++) setTimeout(()=>playTone(400+i*100, 'sine', 0.1, 0.5), i*100); },
+snake: () => { for(let i=0;i<5;i++) setTimeout(()=>playTone(300-i*40, 'sawtooth', 0.1, 0.5), i*100); },
+win: () => { [523, 659, 783, 1046].forEach((f,i) => setTimeout(()=>playTone(f, 'square', 0.2, 0.8), i*200)); }
+};
+/* =========================================
+PARTICLE ENGINE
+========================================= */
+const pCanvas = document.getElementById('particles');
+const pCtx = pCanvas.getContext('2d');
+let particlesArray = [];
+function resizeParticles() { pCanvas.width = window.innerWidth; pCanvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeParticles); resizeParticles();
+class Particle {
+constructor(x, y, color) {
+this.x = x; this.y = y; this.color = color;
+this.size = Math.random() * 5 + 2;
+this.vx = (Math.random() - 0.5) * 10; this.vy = (Math.random() - 0.5) * 10;
+this.life = 1.0; this.decay = Math.random() * 0.02 + 0.01;
+}
+update() { this.x += this.vx; this.y += this.vy; this.life -= this.decay; }
+draw() { pCtx.globalAlpha = this.life; pCtx.fillStyle = this.color; pCtx.beginPath(); pCtx.arc(this.x, this.y, this.size, 0, Math.PI*2); pCtx.fill(); }
+}
+function spawnParticles(x, y, color, count=30) {
+if(settings.vfx !== 'on') return;
+const rect = canvas.getBoundingClientRect();
+const scaleX = rect.width / canvas.width; const scaleY = rect.height / canvas.height;
+const screenX = rect.left + x * scaleX; const screenY = rect.top + y * scaleY;
+for(let i=0; i<count; i++) particlesArray.push(new Particle(screenX, screenY, color));
+}
+function animateParticles() {
+pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+particlesArray = particlesArray.filter(p => p.life > 0);
+particlesArray.forEach(p => { p.update(); p.draw(); });
+requestAnimationFrame(animateParticles);
+}
+animateParticles();
+/* =========================================
+UI & APP LOGIC
+========================================= */
+function showScreen(id) {
+document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+sfx.click();
+}
+function notify(text, color=var(--primary)) {
+const el = document.getElementById('notification');
+el.innerText = text; el.style.borderColor = color; el.style.boxShadow = 0 0 20px ${color};
+el.style.opacity = 1;
+setTimeout(() => { el.style.opacity = 0; }, 2000);
+}
+// Splash Setup
+let loadProg = 0;
+const loadInterval = setInterval(() => {
+loadProg += Math.random() * 15;
+if(loadProg >= 100) { loadProg = 100; clearInterval(loadInterval); setTimeout(() => showScreen('menu-screen'), 500); }
+document.getElementById('loading-bar').style.width = loadProg + '%';
+}, 100);
+function openSetup(mode) {
+gameState.mode = mode;
+document.getElementById('setup-title').innerText = mode === 'ludo' ? 'Ludo Setup' : 'Snakes & Ladders Setup';
+const maxP = mode === 'ludo' ? 4 : 6;
+document.getElementById('opt-5').style.display = maxP >= 5 ? 'block' : 'none';
+document.getElementById('opt-6').style.display = maxP >= 6 ? 'block' : 'none';
+let sel = document.getElementById('player-count');
+if(sel.value > maxP) sel.value = maxP;
+generatePlayerRows();
+showScreen('setup-screen');
+}
+function generatePlayerRows() {
+const count = parseInt(document.getElementById('player-count').value);
+const container = document.getElementById('player-setup-container');
+container.innerHTML = '';
+for(let i=0; i<count; i++) {
+const c = COLORS[i];
+let selectHTML = <select id="ptype-${i}"><option value="human">Human</option><option value="ai" ${i>0&&count==1?'selected':''}>AI</option></select>;
+if(count == 1 && i == 0) selectHTML = <select id="ptype-0" disabled><option value="human">Human</option></select>;
+if(count == 1 && i > 0) continue; // Setup for 1 player vs AI
+let row = <div class="player-row"> <div class="color-badge" style="background: ${c.hex}"></div> <span style="width: 80px;">Player ${i+1}</span> ${selectHTML} </div>;
+container.innerHTML += row;
+}
+// If 1 player chosen, add an AI automatically
+if(count == 1) {
+container.innerHTML += <div class="player-row"><div class="color-badge" style="background: ${COLORS[1].hex}"></div><span style="width: 80px;">Player 2 (AI)</span><select id="ptype-1" disabled><option value="ai">AI</option></select></div>;
+}
+}
+function saveStats() { localStorage.setItem('harshal_stats', JSON.stringify(stats)); }
+function saveAchievements() { localStorage.setItem('harshal_achievements', JSON.stringify(achievements)); }
+function saveSettings() {
+settings.master = document.getElementById('vol-master').value;
+settings.sfx = document.getElementById('vol-sfx').value;
+settings.vfx = document.getElementById('set-vfx').value;
+settings.speed = document.getElementById('set-speed').value;
+localStorage.setItem('harshal_settings', JSON.stringify(settings));
+sfx.click(); showScreen('menu-screen');
+}
+function renderStats() {
+document.getElementById('stat-played').innerText = stats.played;
+document.getElementById('stat-wins').innerText = stats.wins;
+document.getElementById('stat-rate').innerText = stats.played ? Math.round((stats.wins/stats.played)*100)+'%' : '0%';
+document.getElementById('stat-captures').innerText = stats.captures;
+document.getElementById('stat-ladders').innerText = stats.ladders;
+document.getElementById('stat-snakes').innerText = stats.snakes;
+}
+function renderAchievements() {
+const list = document.getElementById('achievements-list');
+const achData = [
+{ id: 'first_win', name: 'First Victory', desc: 'Win your first game.', icon: '🏆' },
+{ id: 'ludo_champ', name: 'Ludo Champion', desc: 'Win a game of Ludo.', icon: '👑' },
+{ id: 'lucky_roller', name: 'Lucky Roller', desc: 'Roll a 6 three times.', icon: '🎲' },
+{ id: 'snake_survivor', name: 'Snake Survivor', desc: 'Win S&L despite hitting 3 snakes.', icon: '🐍' }
+];
+list.innerHTML = achData.map(a => <div class="achievement ${achievements[a.id] ? 'unlocked' : ''}"> <div class="ach-icon">${a.icon}</div> <div><h3 style="color:#fff;">${a.name}</h3><p style="color:var(--text-muted); font-size:0.9rem;">${a.desc}</p></div> </div>).join('');
+}
+function checkAchievement(id) {
+if(!achievements[id]) {
+achievements[id] = true; saveAchievements();
+notify(Achievement Unlocked: ${id.replace('_',' ').toUpperCase()}, '#eab308');
+sfx.win();
+}
+}
+/* =========================================
+DICE LOGIC
+========================================= */
+const diceFaces = [
+[5], [1,9], [1,5,9], [1,3,7,9], [1,3,5,7,9], [1,3,4,6,7,9]
+];
+function renderDiceFace(val, faceClass) {
+let dots = diceFaces[val-1];
+let html = <div class="dice-face ${faceClass}">;
+for(let i=1; i<=9; i++) {
+html += <div class="${dots.includes(i) ? 'dot' : ''}"></div>;
+}
+html += </div>;
+return html;
+}
+function buildDice() {
+const cube = document.getElementById('dice-cube');
+cube.innerHTML = renderDiceFace(1, 'front') + renderDiceFace(6, 'back') +
+renderDiceFace(2, 'right') + renderDiceFace(5, 'left') +
+renderDiceFace(3, 'top') + renderDiceFace(4, 'bottom');
+}
+buildDice();
+function rollDiceAnim(callback) {
+if(gameState.turnState !== 'WAITING_ROLL') return;
+gameState.turnState = 'ROLLING';
+sfx.roll();
+const cube = document.getElementById('dice-cube');
+cube.classList.add('rolling');
+stats.rolls++; saveStats();
+let rollTime = settings.speed == 3 ? 100 : 600;
+setTimeout(() => {
+cube.classList.remove('rolling');
+let val = Math.floor(Math.random() * 6) + 1;
+gameState.diceValue = val;
+// Setup face rotation
+let rot = '';
+switch(val) {
+case 1: rot = 'rotateX(0deg) rotateY(0deg)'; break;
+case 6: rot = 'rotateX(0deg) rotateY(180deg)'; break;
+case 2: rot = 'rotateX(0deg) rotateY(-90deg)'; break;
+case 5: rot = 'rotateX(0deg) rotateY(90deg)'; break;
+case 3: rot = 'rotateX(-90deg) rotateY(0deg)'; break;
+case 4: rot = 'rotateX(90deg) rotateY(0deg)'; break;
+}
+cube.style.transform = rot;
+setTimeout(() => callback(val), 200);
+}, rollTime);
+}
+function handleDiceClick() {
+if(!gameState.active || gameState.animating) return;
+const p = gameState.players[gameState.currentPlayerIdx];
+if(p.type === 'human' && gameState.turnState === 'WAITING_ROLL') {
+rollDiceAnim((val) => processTurn(val));
+}
+}
+/* =========================================
+BOARD & GAME LOGIC
+========================================= */
+const canvas = document.getElementById('game-board');
+const ctx = canvas.getContext('2d');
+let cw = canvas.width, ch = canvas.height;
+// Ludo Path Mapping (15x15 grid)
+const L_CS = cw / 15; // cell size
+// Standard 52 outer path coordinates (clockwise starting from Red base exit)
+const ludoPath = [
+[1,6],[2,6],[3,6],[4,6],[5,6], [6,5],[6,4],[6,3],[6,2],[6,1],[6,0], [7,0],[8,0],
+[8,1],[8,2],[8,3],[8,4],[8,5], [9,6],[10,6],[11,6],[12,6],[13,6],[14,6], [14,7],[14,8],
+[13,8],[12,8],[11,8],[10,8],[9,8], [8,9],[8,10],[8,11],[8,12],[8,13],[8,14], [7,14],[6,14],
+[6,13],[6,12],[6,11],[6,10],[6,9], [5,8],[4,8],[3,8],[2,8],[1,8],[0,8], [0,7],[0,6]
+];
+const ludoSafe = [0, 8, 13, 21, 26, 34, 39, 47]; // indices in path
+const homePaths = {
+0: [[1,7],[2,7],[3,7],[4,7],[5,7]], // Red
+1: [[7,1],[7,2],[7,3],[7,4],[7,5]], // Green
+2: [[13,7],[12,7],[11,7],[10,7],[9,7]], // Yellow
+3: [[7,13],[7,12],[7,11],[7,10],[7,9]] // Blue
+};
+const startOffsets = [0, 13, 26, 39];
+const homeExits = [50, 11, 24, 37];
+const baseCenters = [[3,3], [11,3], [11,11], [3,11]];
+function startGame() {
+sfx.click();
+let count = parseInt(document.getElementById('player-count').value);
+let pCount = count == 1 ? 2 : count;
+gameState.aiLevel = document.getElementById('ai-difficulty').value;
+gameState.players = [];
+for(let i=0; i<pCount; i++) {
+let type = document.getElementById(ptype-${i}) ? document.getElementById(ptype-${i}).value : 'human';
+let p = {
+id: i, name: Player ${i+1}, color: COLORS[i], type: type,
+tokens: []
+};
+if(gameState.mode === 'ludo') {
+for(let t=0; t<4; t++) p.tokens.push({ id: t, state: 'base', pos: -1 });
+} else {
+p.tokens.push({ id: 0, pos: 1 }); // S&L starts at square 1
+}
+gameState.players.push(p);
+}
+// S&L Board Generation
+if(gameState.mode === 'snakes') {
+gameState.snakes = {16:6, 47:26, 49:11, 56:53, 62:19, 64:60, 87:24, 93:73, 95:75, 98:78};
+gameState.ladders = {1:38, 4:14, 9:31, 21:42, 28:84, 36:44, 51:67, 71:91, 80:100};
+}
+gameState.active = true;
+gameState.currentPlayerIdx = 0;
+gameState.turnState = 'WAITING_ROLL';
+stats.played++; saveStats();
+document.getElementById('game-mode-label').innerText = gameState.mode === 'ludo' ? 'LUDO' : 'SNAKES & LADDERS';
+showScreen('game-screen');
+updateTurnUI();
+drawBoard();
+if(gameState.players[0].type === 'ai') setTimeout(doAITurn, 1000);
+}
+function quitGame() { sfx.click(); gameState.active = false; showScreen('menu-screen'); }
+function updateTurnUI() {
+const p = gameState.players[gameState.currentPlayerIdx];
+const ind = document.getElementById('turn-indicator');
+ind.innerText = ${p.name}'s Turn;
+ind.style.borderColor = p.color.hex;
+ind.style.color = p.color.hex;
+ind.style.boxShadow = 0 0 15px ${p.color.hex};
+document.getElementById('dice-cube').style.transform = 'rotateX(0deg) rotateY(0deg)';
+}
+function nextTurn(extraTurn=false) {
+if(extraTurn) {
+notify("Extra Turn!", gameState.players[gameState.currentPlayerIdx].color.hex);
+} else {
+gameState.currentPlayerIdx = (gameState.currentPlayerIdx + 1) % gameState.players.length;
+}
+gameState.turnState = 'WAITING_ROLL';
+updateTurnUI();
+drawBoard();
+if(gameState.players[gameState.currentPlayerIdx].type === 'ai') {
+setTimeout(doAITurn, settings.speed==3 ? 200 : 800);
+}
+}
+/* =========================================
+RENDERING
+========================================= */
+function drawBoard() {
+ctx.clearRect(0,0,cw,ch);
+if(gameState.mode === 'ludo') drawLudo();
+else drawSnakes();
+drawTokens();
+}
+function drawLudo() {
+// Bases
+for(let i=0; i<4; i++) {
+if(i >= gameState.players.length && gameState.players.length <= 4) ctx.globalAlpha = 0.3; // dim unused
+ctx.fillStyle = COLORS[i].hex;
+let bx = i==1||i==2 ? 9*L_CS : 0;
+let by = i==2||i==3 ? 9*L_CS : 0;
+ctx.fillRect(bx, by, 6*L_CS, 6*L_CS);
+ctx.fillStyle = '#fff';
+ctx.fillRect(bx+L_CS, by+L_CS, 4*L_CS, 4*L_CS);
+ctx.globalAlpha = 1;
+}
+// Home Triangle
+ctx.beginPath(); ctx.moveTo(6*L_CS, 6*L_CS); ctx.lineTo(9*L_CS, 6*L_CS); ctx.lineTo(7.5*L_CS, 7.5*L_CS); ctx.fillStyle=COLORS[1].hex; ctx.fill(); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(9*L_CS, 6*L_CS); ctx.lineTo(9*L_CS, 9*L_CS); ctx.lineTo(7.5*L_CS, 7.5*L_CS); ctx.fillStyle=COLORS[2].hex; ctx.fill(); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(9*L_CS, 9*L_CS); ctx.lineTo(6*L_CS, 9*L_CS); ctx.lineTo(7.5*L_CS, 7.5*L_CS); ctx.fillStyle=COLORS[3].hex; ctx.fill(); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(6*L_CS, 9*L_CS); ctx.lineTo(6*L_CS, 6*L_CS); ctx.lineTo(7.5*L_CS, 7.5*L_CS); ctx.fillStyle=COLORS[0].hex; ctx.fill(); ctx.stroke();
+// Path Cells
+ctx.strokeStyle = '#ccc'; ctx.lineWidth = 1;
+for(let i=0; i<ludoPath.length; i++) {
+let [x,y] = ludoPath[i];
+ctx.fillStyle = ludoSafe.includes(i) ? '#e2e8f0' : '#fff';
+if(i===0) ctx.fillStyle = COLORS[0].hex;
+if(i===13) ctx.fillStyle = COLORS[1].hex;
+if(i===26) ctx.fillStyle = COLORS[2].hex;
+if(i===39) ctx.fillStyle = COLORS[3].hex;
+ctx.fillRect(x*L_CS, y*L_CS, L_CS, L_CS);
+ctx.strokeRect(x*L_CS, y*L_CS, L_CS, L_CS);
+if(ludoSafe.includes(i)) { ctx.fillStyle = '#aaa'; ctx.font = "20px Arial"; ctx.fillText("★", x*L_CS+L_CS/4, y*L_CS+L_CS*0.7); }
+}
+// Home Paths
+for(let p=0; p<4; p++) {
+for(let i=0; i<5; i++) {
+let [x,y] = homePaths[p][i];
+ctx.fillStyle = COLORS[p].hex; ctx.globalAlpha = 0.5;
+ctx.fillRect(x*L_CS, y*L_CS, L_CS, L_CS);
+ctx.strokeRect(x*L_CS, y*L_CS, L_CS, L_CS);
+ctx.globalAlpha = 1;
+}
+}
+}
+function getS100Pos(sq) {
+let r = 9 - Math.floor((sq-1)/10);
+let c = (sq-1)%10;
+if(r%2 === 0) c = 9 - c; // Alternating snake path
+return { x: c*(cw/10), y: r*(ch/10), w: cw/10, h: ch/10 };
+}
+function drawSnakes() {
+let cs = cw/10;
+ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+for(let i=1; i<=100; i++) {
+let {x, y} = getS100Pos(i);
+ctx.fillStyle = (i%2==0) ? '#f8fafc' : '#e2e8f0';
+ctx.fillRect(x, y, cs, cs);
+ctx.strokeRect(x, y, cs, cs);
+ctx.fillStyle = '#64748b';
+ctx.fillText(i, x+cs/2, y+cs/2);
+}
+// Draw Snakes
+ctx.lineWidth = 6; ctx.lineCap = 'round';
+for(let s in gameState.snakes) {
+let start = getS100Pos(s), end = getS100Pos(gameState.snakes[s]);
+ctx.strokeStyle = '#22c55e';
+ctx.beginPath(); ctx.moveTo(start.x+cs/2, start.y+cs/2);
+// Bezier curve for snake body
+ctx.quadraticCurveTo(start.x+cs/2 + 50, (start.y+end.y)/2, end.x+cs/2, end.y+cs/2);
+ctx.stroke();
+// Head
+ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(start.x+cs/2, start.y+cs/2, 10, 0, Math.PI*2); ctx.fill();
+}
+// Draw Ladders
+ctx.strokeStyle = '#b45309'; ctx.lineWidth = 15;
+for(let l in gameState.ladders) {
+let start = getS100Pos(l), end = getS100Pos(gameState.ladders[l]);
+ctx.beginPath(); ctx.moveTo(start.x+cs/2, start.y+cs/2); ctx.lineTo(end.x+cs/2, end.y+cs/2); ctx.stroke();
+// rungs
+ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4;
+let dx = end.x - start.x, dy = end.y - start.y;
+let steps = 5;
+for(let i=1; i<steps; i++) {
+let rx = start.x+cs/2 + dx*(i/steps), ry = start.y+cs/2 + dy*(i/steps);
+ctx.beginPath(); ctx.moveTo(rx-10, ry-10); ctx.lineTo(rx+10, ry+10); ctx.stroke();
+}
+}
+}
+function getLudoPos(pIdx, t) {
+if(t.state === 'base') {
+let [bx, by] = baseCenters[pIdx];
+let offsets = [[-1,-1], [1,-1], [-1,1], [1,1]];
+return { x: (bx + offsets[t.id][0]*1.2)*L_CS + L_CS/2, y: (by + offsets[t.id][1]*1.2)*L_CS + L_CS/2 };
+}
+if(t.state === 'home') return { x: 7.5*L_CS, y: 7.5*L_CS };
+if(t.state === 'path') {
+let [cx, cy] = ludoPath[t.pos];
+return { x: cx*L_CS + L_CS/2, y: cy*L_CS + L_CS/2 };
+}
+if(t.state === 'homePath') {
+let [cx, cy] = homePaths[pIdx][t.pos];
+return { x: cx*L_CS + L_CS/2, y: cy*L_CS + L_CS/2 };
+}
+}
+function drawTokens() {
+gameState.players.forEach(p => {
+p.tokens.forEach(t => {
+let pos;
+if(gameState.mode === 'ludo') pos = getLudoPos(p.id, t);
+else {
+let cell = getS100Pos(t.pos);
+// Offset slightly based on player ID to prevent complete overlap
+let ox = (p.id%3 - 1)*15; let oy = (Math.floor(p.id/3) - 0.5)*15;
+pos = { x: cell.x + cell.w/2 + ox, y: cell.y + cell.h/2 + oy };
+}
+// Draw token
+ctx.beginPath(); ctx.arc(pos.x, pos.y, gameState.mode==='ludo'?L_CS*0.35:15, 0, Math.PI*2);
+ctx.fillStyle = p.color.token; ctx.fill();
+ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+// Highlight playable token
+if(gameState.turnState === 'WAITING_MOVE' && p.id === gameState.currentPlayerIdx && p.type === 'human') {
+if(getValidMoves(p, gameState.diceValue).includes(t)) {
+ctx.beginPath(); ctx.arc(pos.x, pos.y, (gameState.mode==='ludo'?L_CS*0.35:15)+4, 0, Math.PI*2);
+ctx.strokeStyle = '#0ea5e9'; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+}
+}
+});
+});
+}
+/* =========================================
+TURN & MOVEMENT LOGIC
+========================================= */
+function processTurn(val) {
+let p = gameState.players[gameState.currentPlayerIdx];
+let moves = getValidMoves(p, val);
+if(moves.length === 0) {
+notify("No valid moves!");
+setTimeout(() => nextTurn(val === 6 && gameState.mode === 'ludo'), 1000);
+return;
+}
+if(moves.length === 1 && gameState.mode === 'snakes') {
+// Auto move for S&L
+moveToken(p, moves[0], val);
+} else {
+gameState.turnState = 'WAITING_MOVE';
+drawBoard(); // Redraw to show highlights
+if(p.type === 'ai') setTimeout(() => executeAI(p, moves, val), 500);
+}
+}
+function getValidMoves(p, val) {
+if(gameState.mode === 'snakes') {
+let t = p.tokens[0];
+if(t.pos + val <= 100) return [t];
+return [];
+}
+// Ludo valid moves
+let valid = [];
+p.tokens.forEach(t => {
+if(t.state === 'home') return;
+if(t.state === 'base' && val === 6) valid.push(t);
+if(t.state === 'path') {
+let stepsTaken = t.pos - startOffsets[p.id];
+if(stepsTaken < 0) stepsTaken += 52;
+if(stepsTaken + val <= 50) valid.push(t); // Normal path
+else if(stepsTaken + val <= 56) valid.push(t); // Enter home path
+}
+if(t.state === 'homePath' && t.pos + val <= 5) valid.push(t);
+});
+return valid;
+}
+// Canvas Click for human move selection
+canvas.addEventListener('click', (e) => {
+if(gameState.turnState !== 'WAITING_MOVE' || gameState.players[gameState.currentPlayerIdx].type !== 'human') return;
+const rect = canvas.getBoundingClientRect();
+const scaleX = canvas.width / rect.width;
+const scaleY = canvas.height / rect.height;
+const cx = (e.clientX - rect.left) * scaleX;
+const cy = (e.clientY - rect.top) * scaleY;
+let p = gameState.players[gameState.currentPlayerIdx];
+let valid = getValidMoves(p, gameState.diceValue);
+for(let t of valid) {
+let pos;
+if(gameState.mode === 'ludo') pos = getLudoPos(p.id, t);
+else pos = {x: cw/2, y: ch/2}; // S&L handles auto, shouldn't reach here normally
+let dist = Math.hypot(cx - pos.x, cy - pos.y);
+if(dist < 30) { moveToken(p, t, gameState.diceValue); return; }
+}
+});
+function moveToken(p, t, val) {
+gameState.turnState = 'MOVING';
+gameState.animating = true;
+sfx.move();
+if(gameState.mode === 'snakes') {
+animateSLMove(p, t, val, () => {
+let finalSq = t.pos;
+if(gameState.ladders[finalSq]) {
+sfx.ladder(); notify("Ladder!"); stats.ladders++;
+t.pos = gameState.ladders[finalSq];
+} else if(gameState.snakes[finalSq]) {
+sfx.snake(); notify("Snake!"); stats.snakes++;
+t.pos = gameState.snakes[finalSq];
+}
+drawBoard();
+if(t.pos === 100) handleWin(p);
+else nextTurn(val === 6); // Extra turn on 6? S&L usually yes, let's keep it.
+});
+return;
+}
+// Ludo move logic
+if(t.state === 'base') {
+t.state = 'path';
+t.pos = startOffsets[p.id];
+finalizeMove(p, t, true); // Extra turn for getting out
+} else {
+animateLudoMove(p, t, val, () => {
+let extraTurn = val === 6;
+if(t.state === 'home') {
+sfx.win(); spawnParticles(cw/2, ch/2, p.color.hex, 50);
+if(p.tokens.every(tk => tk.state === 'home')) handleWin(p);
+else finalizeMove(p, t, true); // extra turn for home
+return;
+}
+// Check capture
+if(t.state === 'path' && !ludoSafe.includes(t.pos)) {
+let captured = false;
+gameState.players.forEach(op => {
+if(op.id === p.id) return;
+op.tokens.forEach(ot => {
+if(ot.state === 'path' && ot.pos === t.pos) {
+ot.state = 'base'; ot.pos = -1; captured = true;
+sfx.capture(); spawnParticles(getLudoPos(p.id, t).x, getLudoPos(p.id, t).y, op.color.hex, 30);
+notify("Captured!", p.color.hex);
+stats.captures++;
+}
+});
+});
+if(captured) extraTurn = true;
+}
+finalizeMove(p, t, extraTurn);
+});
+}
+}
+function finalizeMove(p, t, extraTurn) {
+gameState.animating = false;
+drawBoard();
+nextTurn(extraTurn);
+}
+// Simple instant animations for token constraints
+function animateSLMove(p, t, steps, callback) {
+let speed = settings.speed == 3 ? 10 : (settings.speed == 2 ? 100 : 300);
+let stepCount = 0;
+let int = setInterval(() => {
+t.pos++; stepCount++; sfx.move(); drawBoard();
+if(stepCount >= steps) { clearInterval(int); gameState.animating = false; callback(); }
+}, speed);
+}
+function animateLudoMove(p, t, steps, callback) {
+let speed = settings.speed == 3 ? 10 : (settings.speed == 2 ? 100 : 250);
+let stepCount = 0;
+let int = setInterval(() => {
+// logical step
+if(t.state === 'path') {
+let stepsTaken = t.pos - startOffsets[p.id];
+if(stepsTaken < 0) stepsTaken += 52;
+if(stepsTaken === 50) { t.state = 'homePath'; t.pos = 0; }
+else { t.pos = (t.pos + 1) % 52; }
+} else if(t.state === 'homePath') {
+t.pos++;
+if(t.pos === 5) { t.state = 'home'; }
+}
+stepCount++; sfx.move(); drawBoard();
+if(t.state === 'home' || stepCount >= steps) { clearInterval(int); gameState.animating = false; callback(); }
+}, speed);
+}
+function handleWin(p) {
+gameState.active = false;
+sfx.win();
+document.getElementById('victory-title').style.color = p.color.hex;
+document.getElementById('victory-text').innerText = ${p.name} Wins!;
+showScreen('victory-modal');
+// Stats & Achv
+if(p.type === 'human') {
+stats.wins++; checkAchievement('first_win');
+if(gameState.mode === 'ludo') checkAchievement('ludo_champ');
+if(gameState.mode === 'snakes' && stats.snakes >= 3) checkAchievement('snake_survivor');
+}
+saveStats();
+// Fireworks
+for(let i=0; i<5; i++) setTimeout(()=>spawnParticles(Math.random()*cw, Math.random()*ch/2, p.color.hex, 50), i*500);
+}
+function closeVictory() {
+document.getElementById('victory-modal').classList.remove('active');
+showScreen('menu-screen');
+}
+/* =========================================
+AI SYSTEM
+========================================= */
+function doAITurn() {
+if(!gameState.active) return;
+rollDiceAnim((val) => processTurn(val));
+}
+function executeAI(p, moves, val) {
+let bestMove = moves[0];
+if(gameState.mode === 'ludo' && moves.length > 1) {
+// AI Logic based on level
+let scoredMoves = moves.map(t => {
+let score = 0;
+if(t.state === 'base') score += 50; // Getting out is good
+// Simulate move to check capture
+let simState = t.state; let simPos = t.pos;
+if(simState === 'path') {
+let stepsTaken = simPos - startOffsets[p.id];
+if(stepsTaken < 0) stepsTaken += 52;
+if(stepsTaken + val <= 50) simPos = (simPos + val) % 52;
+else { simState = 'homePath'; simPos = (stepsTaken + val) - 51; }
+}
+if(simState === 'path' && !ludoSafe.includes(simPos)) {
+gameState.players.forEach(op => {
+if(op.id === p.id) return;
+op.tokens.forEach(ot => { if(ot.state === 'path' && ot.pos === simPos) score += 100; }); // Capture!
+});
+}
+if(simState === 'homePath') score += 20;
+if(simState === 'home' || (simState==='homePath' && simPos===5)) score += 200; // Win token
+return {t, score};
+});
+// Randomize slightly based on level
+scoredMoves.sort((a,b) => b.score - a.score);
+if(gameState.aiLevel === 'easy') bestMove = moves[Math.floor(Math.random()*moves.length)];
+else if(gameState.aiLevel === 'medium') bestMove = Math.random() > 0.5 ? scoredMoves[0].t : moves[Math.floor(Math.random()*moves.length)];
+else bestMove = scoredMoves[0].t; // Hard/Pro/Expert play strict best move
+}
+moveToken(p, bestMove, val);
+}
+</script>
+</body>
+</html>
